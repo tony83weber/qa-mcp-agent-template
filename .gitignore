@@ -1,0 +1,11 @@
+# Credenciales reales — nunca commitear
+config/credentials.env
+
+# Archivos de sistema
+.DS_Store
+
+# Artefactos locales de análisis / reportes
+*.log
+/tmp/
+report.html
+cucumber-messages.json
