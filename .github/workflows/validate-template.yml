@@ -1,0 +1,51 @@
+name: Validate template
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Structure · JSON · shell syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Required files exist and are non-empty
+        run: |
+          set -euo pipefail
+          required=(AGENTS.md CLAUDE.md .cursorrules README.md)
+          for f in "${required[@]}"; do
+            if [[ ! -f "$f" ]]; then
+              echo "::error file=$f::Missing required file: $f"
+              exit 1
+            fi
+            if [[ ! -s "$f" ]]; then
+              echo "::error file=$f::Required file is empty: $f"
+              exit 1
+            fi
+            echo "OK  $f ($(wc -c < "$f") bytes)"
+          done
+
+      - name: Validate mcp-configs/*.json
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(mcp-configs/*.json)
+          if [[ ${#files[@]} -eq 0 ]]; then
+            echo "::error::No JSON files found under mcp-configs/"
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            python3 -c "import json,sys; json.load(open(sys.argv[1], encoding='utf-8')); print('OK ', sys.argv[1])" "$f"
+          done
+
+      - name: Syntax-check install-agent.sh
+        run: |
+          set -euo pipefail
+          bash -n install-agent.sh
+          echo "OK  install-agent.sh (bash -n)"

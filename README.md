@@ -23,6 +23,27 @@ Tres pilares MCP:
 | **Xray MCP** | Tests, Test Plans, Test Executions, resultados |
 | **Playwright MCP** | Exploración y automatización E2E en browser |
 
+```mermaid
+flowchart LR
+  User([QA Engineer]) --> Agent[QA Architect Agent<br/>CLI / Cursor / Claude]
+
+  Agent -->|1. leer historia| Atlassian[Atlassian MCP<br/>Jira / Confluence]
+  Agent -->|2. proponer cobertura| Draft[Diseño local<br/>Tests / Plan]
+
+  Draft -->|3. preview| HITL{Human-in-the-Loop<br/>confirmación}
+  HITL -->|OK| Xray[Xray MCP<br/>Tests · Plans · Executions]
+  HITL -->|ajustar| Draft
+
+  Agent -->|4. explorar / automatizar| Playwright[Playwright MCP<br/>E2E browser]
+  Playwright --> Specs[Specs Playwright<br/>+ reportes CI]
+
+  Specs -->|5. preview PR| HITL
+  HITL -->|OK| PR[GitHub Pull Request]
+
+  Xray -.->|trazabilidad| Atlassian
+  Specs -.->|resultados| Xray
+```
+
 ## Instalación
 
 **macOS / Linux**
