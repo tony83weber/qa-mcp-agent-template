@@ -1,6 +1,10 @@
 # Credenciales reales — nunca commitear
 config/credentials.env
 
+# MCP local (copias de mcp-configs/ con secretos resueltos)
+.cursor/mcp.json
+.mcp.json
+
 # Archivos de sistema
 .DS_Store
 
@@ -8,4 +12,8 @@ config/credentials.env
 *.log
 /tmp/
 report.html
-cucumber-messages.json
+test-results/
+playwright-report/
+allure-results/
+allure-report/
+results.json

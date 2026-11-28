@@ -1,16 +1,9 @@
-# Claude Code — QA Architect Agent
+# Claude Code → QA Architect Agent
 
-Este repositorio usa **AGENTS.md** como fuente única de verdad para la identidad,
-reglas operativas, aprendizaje continuo y flujos de trabajo del agente.
+Fuente única de verdad: [`AGENTS.md`](./AGENTS.md).
 
-Al trabajar en este proyecto con Claude Code:
-
-1. Leé y seguí **todas** las instrucciones de [`AGENTS.md`](./AGENTS.md).
-2. Tratá `AGENTS.md` como tu system prompt de proyecto: identidad
-   **QA Architect Agent**, chequeo de MCPs, convenciones Jira/Xray, mapeo de
-   frameworks y regla anti-desorden al documentar aprendizajes.
-3. Para setup de MCPs (Atlassian, Playwright, GitLab) en Claude Code, Cursor o
-   Copilot CLI, consultá [`docs/setup.md`](./docs/setup.md).
-
-No dupliques reglas acá: cualquier cambio de comportamiento del agente se hace
-solo en `AGENTS.md`.
+1. Seguí `AGENTS.md` (rol, matriz Human-in-the-Loop, carga bajo demanda).
+2. MCPs: Atlassian + Xray + Playwright — plantillas en `mcp-configs/` y guía en
+   [`docs/setup.md`](./docs/setup.md).
+3. No dupliques reglas aquí; cualquier cambio de comportamiento se hace solo en
+   `AGENTS.md` o en el playbook de `docs/` correspondiente.

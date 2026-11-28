@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
 # install-agent.sh
 # ─────────────────────────────────────────────────────────────────────────
-# Script "plug and play" para dejar todo listo y empezar a usar
-# QA Architect Agent (asistente de QA Automation + MCP) en una PC nueva.
+# macOS/Linux installer for QA Architect Agent.
 #
-# Qué hace:
-#   1. Chequea si GitHub Copilot CLI ya está instalado.
-#   2. Si no, lo instala con el método más apropiado para tu sistema
-#      (Homebrew en macOS, script oficial en Linux, npm como fallback).
-#   3. Te deja instrucciones claras de los próximos pasos (login, /mcp).
+# 1. Ensures GitHub Copilot CLI is available (brew → official script → npm).
+# 2. Prints next steps: login, three MCP pillars, mcp-configs/.
 #
-# Uso:
+# Usage:
 #   cd qa-mcp-agent-template
 #   bash install-agent.sh
 # ─────────────────────────────────────────────────────────────────────────
@@ -21,48 +17,49 @@ verde() { printf "\033[0;32m%s\033[0m\n" "$1"; }
 amarillo() { printf "\033[0;33m%s\033[0m\n" "$1"; }
 rojo() { printf "\033[0;31m%s\033[0m\n" "$1"; }
 
-echo "Instalando/verificando GitHub Copilot CLI para QA Architect Agent..."
+echo "Verificando GitHub Copilot CLI para QA Architect Agent..."
 echo
 
 if command -v copilot >/dev/null 2>&1; then
-  verde "Copilot CLI ya está instalado ($(copilot --version 2>/dev/null || echo 'versión desconocida'))."
+  verde "Copilot CLI ya instalado ($(copilot --version 2>/dev/null || echo 'versión desconocida'))."
 else
-  amarillo "Copilot CLI no está instalado. Instalando..."
+  amarillo "Copilot CLI no encontrado. Instalando..."
 
   OS="$(uname -s)"
 
   if [ "$OS" = "Darwin" ] && command -v brew >/dev/null 2>&1; then
-    echo "→ Instalando con Homebrew (macOS)..."
+    echo "→ Homebrew (macOS)..."
     brew install --cask copilot-cli
   elif [ "$OS" = "Linux" ] || [ "$OS" = "Darwin" ]; then
-    echo "→ Instalando con el script oficial (curl)..."
+    echo "→ Script oficial (curl)..."
     curl -fsSL https://gh.io/copilot-install | bash
   elif command -v npm >/dev/null 2>&1; then
-    echo "→ Instalando con npm..."
+    echo "→ npm..."
     npm install -g @github/copilot
   else
-    rojo "No pude detectar un método de instalación automático para tu sistema."
-    echo "   Instalalo manualmente siguiendo:"
+    rojo "No hay método de instalación automática disponible."
     echo "   https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli"
     exit 1
   fi
 
   if command -v copilot >/dev/null 2>&1; then
-    verde "Copilot CLI instalado correctamente."
+    verde "Copilot CLI instalado."
   else
-    rojo "La instalación no terminó de funcionar. Revisá los logs de arriba o instalalo manualmente:"
+    rojo "Instalación incompleta. Abrí una terminal nueva o instalá manualmente:"
     echo "   https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli"
     exit 1
   fi
 fi
 
 echo
-verde "¡Listo! Próximos pasos:"
-echo "  1. Corré:  copilot"
-echo "  2. Si te pide login, usá el comando /login y seguí las instrucciones."
-echo "  3. Registrá los MCPs necesarios con el comando /mcp (Atlassian y Playwright)."
-echo "     (Si te olvidás de este paso, QA Architect Agent te lo va a recordar apenas le pidas algo de Jira)."
-echo "  4. Empezá a trabajar: contale una historia de Jira y listo."
+verde "Listo. Próximos pasos:"
+echo "  1. Abrí una terminal nueva y ejecutá:  copilot"
+echo "  2. Login: /login"
+echo "  3. Registrá los tres pilares MCP con /mcp:"
+echo "       - Atlassian  (HTTP  https://mcp.atlassian.com/v1/mcp/)"
+echo "       - Xray       (stdio npx -y @triparc/xray-mcp + XRAY_CLIENT_ID/SECRET)"
+echo "       - Playwright (stdio npx -y @playwright/mcp@latest)"
+echo "  4. Cursor/Claude: copiá mcp-configs/cursor-mcp.json o claude-mcp.json"
+echo "  5. Credenciales: cp config/credentials.env.example config/credentials.env"
 echo
-echo "Más detalle en docs/setup.md"
-echo "También podés usar este repo en Cursor o Claude Code (ver docs/setup.md)."
+echo "Detalle: docs/setup.md  |  Router del agente: AGENTS.md"

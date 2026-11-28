@@ -1,104 +1,81 @@
-# Análisis de corridas de CI y reportes de test
+# Análisis de CI y reportes de prueba
 
-Esta capacidad es **transversal**: aplica a cualquier equipo/framework de
-e-commerce que use GitLab CI y/o publique reportes HTML (Cucumber, Playwright,
-etc.) en un bucket S3. No es específica de un repo — por eso vive acá y no en
-`frameworks/<repo>.md`.
+Capacidad transversal: interpretar fallos de automatización sin abrir reportes
+a mano. Stack de referencia: **GitHub Actions** + **Allure** y/o
+**Playwright JSON / HTML reports**.
 
-## Qué puede hacer el agente
+## Entradas que el agente acepta
 
-Pasále al agente el link de un reporte (o el del pipeline/MR en GitLab) y te
-devuelve: qué escenario falló, en qué step exacto, el mensaje de error, y el
-contexto (requests/responses de la corrida) para entender la causa — sin que
-tengas que abrir el HTML a mano y buscar entre cientos de pasos.
+- URL de un workflow run / job de GitHub Actions.
+- Artefacto descargado: `allure-results/`, `allure-report/`, `test-results/`,
+  `playwright-report/`, o `results.json` (Playwright JSON reporter).
+- Comentario de PR con link a checks fallidos.
 
-## 1. GitLab MCP (pipelines, jobs, MRs)
+## 1. GitHub Actions
 
-Si tu org usa GitLab Premium/Ultimate en `gitlab.com/your-org`, el MCP
-oficial de GitLab está disponible. Se registra igual que el de Atlassian, con
-`/mcp` dentro de una sesión de Copilot CLI (o el equivalente en Cursor / Claude
-Code — ver `docs/setup.md`):
-
-```json
-{"mcpServers":{"GitLab":{"type":"http","url":"https://gitlab.com/api/v4/mcp"}}}
-```
-
-Al conectar, pide autorización OAuth en el navegador. Tools útiles una vez
-registrado: `get_pipeline_jobs`, `get_job_log`, `get_merge_request_pipelines`,
-`manage_pipeline` (lista pipelines de un proyecto), `search` (busca código/archivos
-en un repo, scope `blobs`).
-
-> **Importante:** en algunos equipos de fulfillment el runner real de
-> los tests **no es GitLab CI** sino **Argo** (Argo Workflows/CronJobs vía
-> ArgoCD, ej. `argocd.fulfillment-01-dev.example.com`). El MCP de GitLab **no
-> tiene visibilidad sobre Argo** — son sistemas distintos. Para esos casos, la
-> vía de análisis es el reporte HTML que se publica en S3 (ver sección
-> siguiente), no el pipeline de GitLab.
-
-## 2. Bajar y analizar el reporte HTML desde un link de S3
-
-Los reportes de test automation quedan en un bucket S3 con URL pre-firmada
-(pre-signed URL) del estilo:
-
-```
-https://<bucket-con-puntos>.s3.amazonaws.com/<id>/TestAutomationReport.html?X-Amz-Algorithm=...&X-Amz-Signature=...
-```
-
-Suelen tener varios días de validez (`X-Amz-Expires`), así que no hace falta
-credencial adicional para bajarlos, solo el link tal cual lo postean en el chat.
-
-### Gotcha: el bucket tiene puntos en el nombre → falla el certificado TLS
-
-Si el nombre del bucket contiene puntos (ej. `test.reports.bucket`), el estilo
-"virtual-hosted" (`test.reports.bucket.s3.amazonaws.com`) rompe la validación
-del certificado TLS, porque el cert de AWS es para `*.s3.amazonaws.com` (un
-solo nivel de wildcard) y no matchea un hostname con subdominios extra. `curl`
-(y `web_fetch`) van a fallar con `SSL: no alternative certificate subject name
-matches`.
-
-**No cambies a estilo "path"** (`s3.amazonaws.com/<bucket>/...`): la firma
-`X-Amz-Signature` está calculada incluyendo el header `Host` original, así que
-cambiar el host invalida la firma (`SignatureDoesNotMatch`).
-
-**Solución:** mantené la URL virtual-hosted tal cual te la pasaron, pero bajala
-con `curl -sk` (`-k` ignora la verificación de hostname del certificado, los
-datos viajan igual por TLS válido, solo cambia el chequeo de nombre):
+Con `gh` autenticado (o logs pegados por el usuario):
 
 ```bash
-curl -sk -o /tmp/report.html "https://test.reports.bucket.s3.amazonaws.com/133102/TestAutomationReport.html?X-Amz-Algorithm=...&X-Amz-Signature=..."
+gh run list --repo <owner>/<repo> --limit 10
+gh run view <run-id> --repo <owner>/<repo> --log-failed
+gh run download <run-id> --repo <owner>/<repo> --name playwright-report
 ```
 
-### El reporte es un Cucumber HTML report (cucumber-html-formatter)
+Extraer: job fallido, nombre del test (`test.describe` / título), assertion,
+stack, y si el fallo es de producto, flaky o infra (timeout de red, fixture).
 
-El HTML no tiene el resultado en el DOM — es una app React que renderiza un
-JSON embebido en un `<script>` como `window.CUCUMBER_MESSAGES = [...]`
-(formato oficial de mensajes de Cucumber: `testCase`, `pickle`,
-`testCaseStarted`, `testStepFinished`, `attachment`, etc.). Para analizarlo
-rápido, sin abrir el HTML en un browser:
+## 2. Playwright JSON report
 
-1. Extraer el JSON de `window.CUCUMBER_MESSAGES = ` hasta el `</script>` que le
-   sigue (con Python, buscando el índice de inicio/fin, no regex naive porque
-   el JSON tiene arrays anidados).
-2. Indexar por tipo de mensaje: `testCaseStarted` (id → testCaseId),
-   `testCase` (id → pickleId + testSteps), `pickle` (id → name, steps, tags,
-   uri), `testStepFinished` (testCaseStartedId + testStepResult.status +
-   message si es FAILED).
-3. Filtrar `testStepFinished` con `testStepResult.status == "FAILED"` → tenés
-   el `testCaseStartedId` del escenario que falló y el mensaje de error
-   completo (stacktrace incluido).
-4. Cruzar `testCaseStartedId → testCase → pickle` para sacar el nombre del
-   escenario, tags y el step exacto que falló (buscando el `pickleStepId`
-   correspondiente al `testStepId` fallado dentro de `pickle.steps`).
-5. Los `attachment` con `testCaseStartedId` igual al del escenario fallado dan
-   el contexto: requests/responses HTTP loggeados paso a paso, útil para ver
-   si el fallo es de datos, de un endpoint puntual, o de aserción.
+Reporter típico en `playwright.config.ts`:
 
-Ejemplo de snippet Python que hace los pasos 1-4 (se puede pedir al agente que
-lo regenere; es rápido una vez que sabe el approach).
+```ts
+reporter: [
+  ['list'],
+  ['json', { outputFile: 'test-results/results.json' }],
+  ['html', { open: 'never' }],
+]
+```
 
-### Tiempo de análisis
+Análisis:
 
-Con este approach, de "acá tenés el link" a "esto es lo que falló y por qué"
-son ~3-4 tool calls (bajar el HTML, parsear el JSON, cruzar IDs, leer
-attachments) — no hace falta ir jobs/pipeline por pipeline ni leer el HTML
-renderizado a mano.
+1. Parsear `suites` → `specs` → `tests` → `results`.
+2. Filtrar `status === 'failed' | 'timedOut'`.
+3. Para cada fallo: `title` completo, `error.message`, `error.stack`, proyecto
+   (browser), retry count.
+4. Cruzar con attachments (`screenshot`, `video`, `trace`) bajo `test-results/`.
+
+Salida esperada al usuario: escenario, paso/aserción, causa probable, y si
+conviene re-run, bug nuevo o ajuste de test.
+
+## 3. Allure
+
+Si el pipeline publica Allure:
+
+1. Preferir `allure-results` (JSON crudo) sobre el HTML renderizado.
+2. Indexar `result` files por `status` (`failed` / `broken`).
+3. Leer `statusDetails.message` / `trace`, labels (`epic`, `story`, `tag`,
+   `AS_ID` / key Xray si existe), y attachments.
+4. Mapear `AS_ID` o tag `@PROJ-123` al Test / Execution en Xray cuando exista.
+
+## 4. Publicación de evidencia en Jira/Xray
+
+Tras confirmar un retest o una Execution:
+
+1. Actualizar Test Execution / test runs vía **Xray MCP** (HITL).
+2. Comentar en el bug/historia (Atlassian MCP, HITL) con:
+   - resumen pass/fail,
+   - link al workflow run de GitHub Actions,
+   - link o path al Allure / Playwright report si está versionado o hosted.
+
+No depender de buckets S3 ad-hoc ni parsers de Cucumber HTML embebido: el
+formato canónico de este template es Playwright JSON + Allure.
+
+## 5. Comentario de verificación (plantilla)
+
+```
+Retest <ISSUE-KEY> — PASS|FAIL
+- Workflow: <url gh actions>
+- Report: Allure|Playwright HTML <url o artifact>
+- Casos: N passed / M failed
+- Notas: <flaky / datos / regresión>
+```

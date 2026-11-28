@@ -1,161 +1,127 @@
-# Setup — Configurar QA Architect Agent en una PC nueva
+# Setup — QA Architect Agent
 
-## 1. Cloná este repo e instalá Copilot CLI
+Guía de instalación y registro de los tres pilares MCP: **Atlassian**, **Xray**
+y **Playwright**.
 
-**macOS / Linux:**
+## 1. Clonar e instalar el runtime CLI (opcional)
+
+Si usás GitHub Copilot CLI:
+
+**macOS / Linux**
 ```bash
-git clone <url-del-repo> qa-mcp-agent-template
+git clone <repo-url> qa-mcp-agent-template
 cd qa-mcp-agent-template
 bash install-agent.sh
 ```
 
-`install-agent.sh` detecta tu sistema operativo e instala GitHub Copilot CLI si
-todavía no lo tenés (Homebrew en macOS, script oficial en Linux, npm como
-fallback). Si ya lo tenés instalado, no hace nada y sigue de largo.
-
-**Windows (PowerShell):**
+**Windows (PowerShell)**
 ```powershell
-git clone <url-del-repo> qa-mcp-agent-template
+git clone <repo-url> qa-mcp-agent-template
 cd qa-mcp-agent-template
 .\install-agent.ps1
 ```
 
-`install-agent.ps1` hace lo mismo usando `winget` (o `npm` como fallback). Si
-PowerShell bloquea la ejecución de scripts, corré una sola vez:
-```powershell
-Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
-```
+Tras instalar, abrí una terminal nueva para que el PATH refleje `copilot`.
+Desde `cmd.exe` en Windows: `powershell -ExecutionPolicy Bypass -File .\install-agent.ps1`.
 
-> ⚠️ **Después de instalar, cerrá la terminal de PowerShell y abrí una nueva**
-> antes de correr `copilot`. El PATH recién se actualiza en una terminal nueva —
-> si seguís en la misma ventana, `copilot` puede no encontrarse aunque la
-> instalación haya sido exitosa.
+Cursor y Claude Code no requieren este script: abrí el repo y configurá MCPs
+como abajo. Ambos resuelven identidad vía `.cursorrules` / `CLAUDE.md` →
+`AGENTS.md`.
 
-> ⚠️ **Importante:** `.\install-agent.ps1` solo funciona si estás parado en una
-> terminal de **PowerShell**. Si estás en `cmd.exe` (el símbolo del sistema
-> clásico), ese comando no hace nada — `cmd` no sabe ejecutar `.ps1`. Desde
-> `cmd`, corré en cambio:
-> ```cmd
-> powershell -ExecutionPolicy Bypass -File .\install-agent.ps1
-> ```
-> O directamente abrí una terminal de PowerShell (buscá "PowerShell" en el
-> menú de inicio) y corré el script ahí.
-
-> Nota: `bash install-agent.sh` no funciona en `cmd`/PowerShell de Windows a
-> secas — ahí no hay `bash` nativo (solo si tenés Git Bash o WSL instalado).
-> Por eso en Windows usá siempre `install-agent.ps1`.
-
-Al abrir GitHub Copilot CLI (`copilot`) desde esta carpeta (o cualquier subcarpeta/
-repo que la incluya), `AGENTS.md` se carga automáticamente y QA Architect Agent
-ya sabe quién es y cómo operar.
-
-## 2. Registrar los MCPs necesarios (Copilot CLI)
-
-**Ya no se usan scripts manuales (`mcp-remote`, `start_mcp.sh`, etc.) — quedaron
-obsoletos.** Los MCPs se registran nativamente en Copilot CLI con el comando `/mcp`.
-Hacelo una sola vez por PC (queda guardado para siempre).
-
-### 2.1 Atlassian MCP (Jira + Confluence)
-
-1. Tipeá `/mcp add` y dale Enter.
-2. En el primer campo completalo con **Atlassian**.
-3. En tipo de conexión pone **HTTP**.
-4. En URL poné: `https://mcp.atlassian.com/v1/mcp/`
-5. El resto de los campos van vacíos, así que dale Enter hasta finalizar el
-   formulario.
-6. Seguí los pasos para autenticarte (login OAuth con tu cuenta de Atlassian).
-7. Volvé a la terminal: debería confirmar que el servidor quedó **conectado**.
-8. Verificalo saliendo con ESC de la sección de MCP y validando con el agente que
-   ya puede conectarse con Jira (ej. pedile que lea una historia).
-
-### 2.2 Playwright MCP (automatización end-to-end)
-
-1. Tipeá `/mcp add` y dale Enter.
-2. En el primer campo completalo con **Playwright**.
-3. En tipo de conexión pone **stdio**.
-4. En el tercer campo pone: `npx -y @playwright/mcp@latest`
-5. El resto de los campos van vacíos, así que dale Enter hasta finalizar el
-   formulario.
-6. Volvé a la terminal: debería confirmar que el servidor quedó **conectado**.
-7. Verificalo saliendo con ESC de la sección de MCP y validando con el agente que
-   ya puede conectarse con las herramientas de Playwright.
-
-### 2.3 GitLab MCP (opcional)
-
-Permite leer pipelines, jobs, logs y MRs de los repos de
-`gitlab.com/your-org` (requiere plan Premium/Ultimate). Se
-registra igual, vía `/mcp` → OAuth. Ver detalle y ejemplo de config en
-`docs/test-reports-analysis.md`.
-
-> Si te salteás este paso y le pedís directamente al agente que lea una historia de
-> Jira, él va a notar que falta el MCP de Atlassian y te va a guiar para
-> registrarlo antes de seguir (ver regla en `AGENTS.md`).
-
-## 3. Registrar los mismos MCPs en Cursor y Claude Code
-
-Los servidores Atlassian y Playwright son los mismos; solo cambia dónde se
-registran. Usá siempre:
-
-| MCP | Tipo | Endpoint / comando |
-|---|---|---|
-| **Atlassian** | HTTP | `https://mcp.atlassian.com/v1/mcp/` |
-| **Playwright** | stdio | `npx -y @playwright/mcp@latest` |
-| **GitLab** (opcional) | HTTP | `https://gitlab.com/api/v4/mcp` |
-
-### 3.1 Cursor
-
-1. Abrí **Cursor Settings → MCP** (o editá `.cursor/mcp.json` en el proyecto / home).
-2. Agregá los servidores con la misma URL/comando de la tabla.
-3. Autenticá Atlassian vía OAuth cuando Cursor lo pida.
-4. Reiniciá el agente de Cursor y verificá que las tools `Atlassian-*` /
-   Playwright aparezcan disponibles.
-
-Ejemplo mínimo de `.cursor/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "Atlassian": {
-      "url": "https://mcp.atlassian.com/v1/mcp/"
-    },
-    "Playwright": {
-      "command": "npx",
-      "args": ["-y", "@playwright/mcp@latest"]
-    }
-  }
-}
-```
-
-Cursor también carga `.cursorrules` → `AGENTS.md` como reglas del proyecto.
-
-### 3.2 Claude Code
-
-1. Registrá los MCPs con la CLI de Claude Code, por ejemplo:
-   ```bash
-   claude mcp add --transport http Atlassian https://mcp.atlassian.com/v1/mcp/
-   claude mcp add Playwright -- npx -y @playwright/mcp@latest
-   ```
-2. Completá el OAuth de Atlassian si te lo pide.
-3. Confirmá con `claude mcp list` (o el comando equivalente de tu versión).
-
-Claude Code lee `CLAUDE.md`, que delega en `AGENTS.md` — misma identidad y reglas.
-
-## 4. Credenciales
-
-Hoy la autenticación de Jira/Confluence es vía OAuth (paso 2/3), así que este
-archivo no es obligatorio para el flujo normal. Sirve como base para futuras
-credenciales:
+## 2. Credenciales locales
 
 ```bash
 cp config/credentials.env.example config/credentials.env
 ```
 
-`config/credentials.env` está en `.gitignore` — nunca se commitea el real.
+Completá al menos:
 
-## 5. Xray — limitación conocida
+| Variable | Uso |
+|---|---|
+| `XRAY_CLIENT_ID` / `XRAY_CLIENT_SECRET` | Xray Cloud API Keys (Jira → Apps → Xray → API Keys) |
+| `XRAY_BASE_URL` (opcional) | Override regional si aplica (`eu`, `us`, etc.) |
 
-La asociación de Tests a Test Sets/Test Plans requiere la API GraphQL de Xray
-Cloud (credenciales Client ID/Secret de admin de Xray), no la API estándar de
-Jira. Esa asociación se hace a mano en Jira UI con el botón "Añadir tests" (ver
-`docs/jira-xray-conventions.md`). No hay (ni está previsto por ahora) un MCP
-propio de Xray — no hace falta configurar ningún token para esto.
+`config/credentials.env` está en `.gitignore`. Atlassian MCP autentica por OAuth
+en el navegador; no necesita token en este archivo.
+
+Exportá las variables de Xray en la sesión (o referenciálas desde el JSON MCP)
+antes de arrancar el agente.
+
+## 3. Tres pilares MCP
+
+| MCP | Transporte | Endpoint / comando | Auth |
+|---|---|---|---|
+| **Atlassian** | HTTP | `https://mcp.atlassian.com/v1/mcp/` | OAuth |
+| **Xray** | stdio | `npx -y @triparc/xray-mcp` | `XRAY_CLIENT_ID` + `XRAY_CLIENT_SECRET` |
+| **Playwright** | stdio | `npx -y @playwright/mcp@latest` | — |
+
+> **Xray oficial:** GetXray ofrece Xray MCP en closed beta
+> ([docs](https://docs.getxray.app/space/XRAYCLOUD/1864335368/Xray%20MCP)).
+> Si tu org tiene acceso, preferí ese endpoint HTTP y reemplazá el bloque
+> `Xray` en las plantillas. `@triparc/xray-mcp` es el perfil stdio listo para
+> usar con API Keys estándar de Xray Cloud.
+
+Plantillas listas para copiar: `mcp-configs/cursor-mcp.json` y
+`mcp-configs/claude-mcp.json`.
+
+### 3.1 Copilot CLI
+
+Una vez por máquina, con `copilot` abierto:
+
+1. **Atlassian** — `/mcp add` → nombre `Atlassian` → HTTP →
+   `https://mcp.atlassian.com/v1/mcp/` → completar OAuth.
+2. **Xray** — `/mcp add` → nombre `Xray` → stdio →
+   `npx -y @triparc/xray-mcp` → variables de entorno
+   `XRAY_CLIENT_ID` / `XRAY_CLIENT_SECRET`.
+3. **Playwright** — `/mcp add` → nombre `Playwright` → stdio →
+   `npx -y @playwright/mcp@latest`.
+
+Verificá que las tools de cada servidor aparezcan antes de pedir trabajo remoto.
+
+### 3.2 Cursor
+
+1. Copiá la plantilla:
+   ```bash
+   mkdir -p .cursor
+   cp mcp-configs/cursor-mcp.json .cursor/mcp.json
+   ```
+2. Sustituí placeholders de env o apuntá a variables del sistema.
+3. Settings → MCP → autenticá Atlassian (OAuth).
+4. Reiniciá el agente y confirmá tools Atlassian / Xray / Playwright.
+
+### 3.3 Claude Code
+
+1. Copiá `mcp-configs/claude-mcp.json` a `.mcp.json` en la raíz del proyecto
+   (o registrá con `claude mcp add` usando los mismos endpoints).
+2. Ejemplo CLI:
+   ```bash
+   claude mcp add --transport http Atlassian https://mcp.atlassian.com/v1/mcp/
+   claude mcp add --env XRAY_CLIENT_ID --env XRAY_CLIENT_SECRET \
+     Xray -- npx -y @triparc/xray-mcp
+   claude mcp add Playwright -- npx -y @playwright/mcp@latest
+   ```
+3. `claude mcp list` para validar.
+
+## 4. Verificación rápida
+
+Pedile al agente (en cualquier runtime):
+
+1. Listar tools disponibles y confirmar presencia de Atlassian, Xray y Playwright.
+2. Leer una historia Jira conocida (Atlassian).
+3. Consultar un Test existente por key (Xray).
+4. Abrir una URL de smoke con Playwright MCP.
+
+Si falta un pilar, el agente debe guiar este setup antes de continuar
+(ver matriz HITL en `AGENTS.md`).
+
+## 5. Separación de responsabilidades
+
+| Necesidad | MCP correcto |
+|---|---|
+| Issue Jira, comentario, Confluence | Atlassian |
+| Crear Test Gherkin/pasos, asociar a Plan/Execution, publicar resultados | Xray |
+| Navegar UI, capturar selectores, explorar flujos | Playwright |
+
+No uses Atlassian MCP para asociaciones nativas de Xray (Test Set/Plan ↔ Tests):
+esa superficie es GraphQL/REST de Xray y pertenece al pilar Xray. Detalle en
+`docs/test-management-xray.md`.

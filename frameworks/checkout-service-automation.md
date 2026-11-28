@@ -1,63 +1,56 @@
 # checkout-service-automation
 
+Ficha de ejemplo (reemplazar paths/remotes por los de tu org).
+
 ## Repo
 
 - **Nombre:** `checkout-service-automation`
-- **Path local:** `~/Documents/automation/checkout-service-automation`
-- **Remote:** `git@gitlab.com:your-org/ecommerce/qa/checkout-service-automation.git`
-- **Proyecto(s) Jira asociados:** PROJ / CHK (Checkout) — ver `docs/projects-mapping.md`
-- **Stack:** Cucumber.js + TypeScript (BDD)
+- **Path local:** `~/automation/checkout-service-automation`
+- **Remote:** `git@github.com:your-org/checkout-service-automation.git`
+- **Proyecto(s) Jira:** PROJ / CHK — ver `docs/projects-mapping.md`
+- **Stack:** Playwright + TypeScript · GitHub Actions · Allure + Playwright JSON
 
-## Estructura del repo
+## Estructura
 
-- Features: `backend/features/**/*.feature`
-- Steps: `backend/steps/**/*.ts`
-- JSONs de request: `backend/jsons/request/**/*.json`
-- Config/env: `support/config.ts` carga `.env` (no `.env.qa`)
+- Specs API/E2E: `tests/**/*.spec.ts`
+- Fixtures: `tests/fixtures/`
+- Page / API objects: `src/pages/`, `src/api/`
+- Config: `playwright.config.ts` (projects por browser/env)
+- CI: `.github/workflows/playwright.yml`
+- Artefactos: `test-results/results.json`, `allure-results/`, `playwright-report/`
 
-## Convenciones aprendidas
+## Convenciones
 
-- Tags de ejemplo en features existentes: `@Regresion @Backend @PROJ`, más un tag por
-  caso puntual (ej. `@PROJ-4067`).
-- Steps genéricos reutilizables en `backend/steps/common/apiCommon.steps.ts`: setear
-  base URL por env var (`El usuario utiliza la url base del servicio "X"` → lee
-  `${X}_BASE_URL`), setear endpoint, cargar/modificar JSON de request, ejecutar
-  verbos HTTP, validar status code/campos/estructura de la respuesta.
-- Steps de DB/limpieza en `backend/steps/checkout/creationPaymentMethod.steps.ts`
-  (ej. `getPaymentMethodByNameRepository`).
-- Polling para eventual consistency (search index): helper `reintentarHasta` en
-  `backend/steps/catalog/catalog.helpers.ts`.
-- Variables de entorno relevantes (solo nombres): `CHECKOUT_SERVICE_BASE_URL`,
-  `PAYMENT_METHODS_BASE_URL`, `INVENTORY_API_BASE_URL`,
-  `DB_CHECKOUT_QA_*`, `DB_CATALOG_QA_*`, `OPENSEARCH_CATALOG_*`.
-  `AUTH_TOKEN` vacío: algunos endpoints de checkout no requieren auth en QA.
+- Tags en título o anotaciones: `@smoke`, `@checkout`, `@PROJ-XXXX` (trazabilidad Xray).
+- Allure: `allure.id` / label `AS_ID` alineado a key de Test cuando exista.
+- Auth vía fixture `authenticatedApi` / storageState — no hardcodear tokens en specs.
+- Env vars (nombres): `BASE_URL`, `CHECKOUT_API_URL`, `PAYMENT_METHODS_URL`.
+- Datos de prueba con prefijo `auto_` y cleanup en `afterAll` / fixture teardown.
 
-## Gotchas / cosas que rompieron o costaron
+## Gotchas
 
-- Un payment method recién creado **no aparece en `/methods`** si no tiene `provider_code`
-  (queda null por default). Necesita estar asociado a un provider.
-- La cadena completa para que un método nuevo aparezca en `/methods?type=card`:
-  Payment Method (con `provider_code`) → Provider Zone (`PAYMENT_METHODS`
-  `/provider-zone/`, devuelve `zone_id`) → Circuit de tipo `ImmediateCheckout`
-  que linkea `method_id` + `zone_id`. **No `HomeDelivery`** (ese es para otro flujo).
-  El endpoint para crear circuitos `ImmediateCheckout` puede variar por ambiente.
-- Tabla `checkout_circuits`: columnas incluyen `id`, `method_id`, `type` (valores
-  de ejemplo: `HomeDelivery`, `ImmediateCheckout`, `StorePickup`), más FKs de
-  rule/quote.
-- Confirmado por curl en QA: `GET {CHECKOUT_SERVICE_BASE_URL}methods?type=card`
-  devuelve 200 con estructura `paymentTerms` + `methods` (keyed por id/external_id),
-  coincide con el contrato del RFC de Payment Methods.
+- Un payment method sin `provider_code` no aparece en `GET /methods`.
+- Cadena típica: Payment Method → Provider Zone → Circuit `ImmediateCheckout`
+  (no `HomeDelivery`) linkeando `method_id` + `zone_id`.
+- Index/search puede ser eventually consistent: preferir polling helper con timeout
+  acotado antes de fallar la aserción.
 
-## Comandos útiles
+## Comandos
 
-- (completar cuando se identifiquen los comandos exactos de `package.json` /
-  `cucumber.json`, ej. patrón visto: `test:proj4067`)
+```bash
+npx playwright test
+npx playwright test --grep @PROJ-123
+npx playwright test --reporter=json
+npx playwright show-report
+```
 
-## Historial de aprendizajes
+## CI
 
-- YYYY-MM-DD: Explorado a fondo para automatizar PROJ-123 (payment methods). Se armó la
-  cadena de dependencias method→zona→circuito. Se creó branch
-  `PROJ-123-QA-Automation`. Quedó pendiente escribir los `.feature`/`.steps.ts`
-  para casos de estructura del endpoint y día cerrado → `NO_METHOD`.
-- YYYY-MM-DD: Limpiar datos de prueba creados en QA antes de cerrar la automatización
-  (`test_Automation_PaymentFlow_<id>`).
+Workflow de referencia: job `test` → upload artifacts `playwright-report` y
+`allure-results` → optional publish Allure pages. Análisis de fallos:
+`docs/test-reports-analysis.md`.
+
+## Historial
+
+- 2026-03-28: Ficha migrada a stack Playwright + GitHub Actions + Allure/JSON
+  (template modernization). Completar con hallazgos reales del repo destino.

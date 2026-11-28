@@ -1,43 +1,44 @@
 # frameworks/_template.md
 
-> Copiá este template para documentar un framework de automatización nuevo.
-> Nombre de archivo sugerido: `frameworks/<nombre-del-repo>.md` (ej. `checkout-service-automation.md`).
-> Actualizá este archivo directamente cuando aprendas algo nuevo sobre este framework —
-> no crees archivos nuevos por cada dato suelto.
+Plantilla para documentar un framework de automatización. Archivo destino:
+`frameworks/<nombre-del-repo>.md`. Actualizar este archivo al aprender
+convenciones nuevas — no crear archivos sueltos por dato.
 
 ## Repo
 
 - **Nombre:** `<nombre-del-repo>`
-- **Path local:** `~/Documents/automation/<nombre-del-repo>`
-- **Remote:** `<git@gitlab.com:your-org/...>`
-- **Proyecto(s) Jira asociados:** (ver también `docs/projects-mapping.md`)
-- **Stack:** (ej. Cucumber.js + TypeScript, Playwright, etc.)
+- **Path local:** `~/automation/<nombre-del-repo>`
+- **Remote:** `git@github.com:your-org/<nombre-del-repo>.git`
+- **Proyecto(s) Jira:** (ver `docs/projects-mapping.md`)
+- **Stack:** Playwright + TypeScript · GitHub Actions · Allure / Playwright JSON
 
-## Estructura del repo
+## Estructura
 
-- Features: `<path>`
-- Steps: `<path>`
-- JSONs de request: `<path>`
+- Tests: `tests/**/*.spec.ts` (o path real)
+- Fixtures / POM: `tests/fixtures/`, `pages/`
+- Config: `playwright.config.ts`
+- CI: `.github/workflows/*.yml`
+- Reportes: `playwright-report/`, `allure-results/`, `test-results/results.json`
 
-## Convenciones aprendidas
+## Convenciones
 
-- Naming de escenarios/tags: (ej. tags `@Regresion @Backend @PROJ`, `@PROJ-XXXX` por caso)
-- Steps genéricos reutilizables: (listar los más importantes y qué hacen)
-- Variables de entorno relevantes (solo nombres, nunca valores): (ej. `CHECKOUT_SERVICE_BASE_URL`)
-- Patrones de espera/eventual consistency (ej. polling helpers):
-- Reglas de la base de datos / limpieza de datos de prueba:
+- Naming de tests / tags (`@smoke`, `@PROJ-XXXX`, anotaciones Allure)
+- Fixtures reutilizables y helpers de auth/datos
+- Variables de entorno (solo nombres): `BASE_URL`, …
+- Estrategia de waits / retries / isolation
 
-## Gotchas / cosas que rompieron o costaron
+## Gotchas
 
-- (ej. "un payment method nuevo no aparece en /methods si no tiene provider_code")
+- (comportamientos del entorno QA, datos, feature flags)
 
-## Comandos útiles
+## Comandos
 
-- Correr todos los tests: `<comando>`
-- Correr un tag/caso puntual: `<comando>`
+```bash
+npx playwright test
+npx playwright test --grep @smoke
+npx playwright show-report
+```
 
-## Historial de aprendizajes
+## Historial
 
-<!-- Agregá una línea nueva por sesión/aprendizaje, con fecha. No crees archivos nuevos. -->
-
-- YYYY-MM-DD: (qué se aprendió)
+- YYYY-MM-DD: (aprendizaje)

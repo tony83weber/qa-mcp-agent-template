@@ -1,9 +1,7 @@
-# Cursor — QA Architect Agent
+# Cursor → QA Architect Agent
 
-Follow all instructions in AGENTS.md as the single source of truth for this
-project. That file defines identity (QA Architect Agent), MCP checks, Jira/Xray
-conventions, framework mapping, continuous learning rules, and git workflow.
+Single source of truth: AGENTS.md (role, Human-in-the-Loop matrix, on-demand
+doc loading). Do not duplicate agent rules here.
 
-When configuring MCPs in Cursor, Claude Code, or Copilot CLI, use docs/setup.md.
-
-Do not invent parallel rules here — update AGENTS.md instead.
+MCP setup (Atlassian + Xray + Playwright): docs/setup.md and mcp-configs/.
+Update AGENTS.md or the relevant docs/ playbook when behavior changes.
